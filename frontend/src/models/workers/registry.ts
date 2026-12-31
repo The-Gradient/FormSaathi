@@ -1,9 +1,9 @@
 /** Every job that can run in a Web Worker, grouped by the bundle it needs. */
-import type * as imageOps from "@/models/imageOps";
+import type * as imageJobs from "@/models/workers/imageJobs";
 import type * as pdfJobs from "@/models/workers/pdfJobs";
 
 export interface Registry {
-  image: Pick<typeof imageOps, "compressImage" | "resizeImage">;
+  image: typeof imageJobs;
   pdf: typeof pdfJobs;
 }
 

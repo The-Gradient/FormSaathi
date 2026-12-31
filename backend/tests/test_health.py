@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
 from app.config import Settings
-from app.controllers.health import get_redis
+from app.controllers.dependencies import get_redis
 from app.main import create_app
 
 SITE = "https://formsaathi.example"

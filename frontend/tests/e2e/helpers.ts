@@ -6,16 +6,18 @@ export { expect };
 
 /**
  * Every test also proves that nothing is sent anywhere: only GET and HEAD requests, which
- * cannot carry a file, to our own address are allowed.
+ * cannot carry a file, to our own address are allowed. The Form Agent tests also allow its API.
  */
-export const test = base.extend<{ noUploads: void }>({
+export const test = base.extend<{ allowedApi: string | null; noUploads: void }>({
+  allowedApi: [null, { option: true }],
   noUploads: [
-    async ({ page }, use) => {
+    async ({ page, allowedApi }, use) => {
       const bad: string[] = [];
       page.on("request", (request) => {
         const url = new URL(request.url());
         const local = url.hostname === "localhost" || ["blob:", "data:"].includes(url.protocol);
-        if (!local || !["GET", "HEAD"].includes(request.method())) bad.push(`${request.method()} ${request.url()}`);
+        const safe = ["GET", "HEAD"].includes(request.method()) || (allowedApi && url.pathname.startsWith(allowedApi));
+        if (!local || !safe) bad.push(`${request.method()} ${request.url()}`);
       });
       page.on("pageerror", (error) => bad.push(`page error: ${error.message}`));
       page.on("console", (message) => {

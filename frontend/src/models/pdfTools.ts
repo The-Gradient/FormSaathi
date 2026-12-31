@@ -125,6 +125,19 @@ export async function compressPdfToTarget(
   }
 }
 
+/** One page as a picture for the preview window. */
+export async function pdfPagePreview(file: File, pageNumber: number): Promise<{ pageCount: number; image: Blob }> {
+  const pdf = await openPdf(file);
+  try {
+    const { canvas } = await renderPage(pdf, pageNumber, 110);
+    const image = await toBlob(canvas, "image/jpeg", 0.85);
+    release(canvas);
+    return { pageCount: pdf.numPages, image };
+  } finally {
+    await pdf.loadingTask.destroy();
+  }
+}
+
 export async function pdfPreview(file: File): Promise<{ pageCount: number; thumbnail: Blob }> {
   const pdf = await openPdf(file);
   try {

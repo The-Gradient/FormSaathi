@@ -1,4 +1,4 @@
-import { compressImage, resizeImage } from "@/models/imageOps";
+import * as jobs from "./imageJobs";
 import { serveJobs } from "./serve";
 
-serveJobs({ compressImage, resizeImage });
+serveJobs({ ...jobs });

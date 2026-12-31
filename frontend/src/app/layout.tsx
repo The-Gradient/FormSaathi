@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { ThemeToggle } from "@/views/ThemeToggle";
+import { ToolNav } from "@/views/ToolNav";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -37,6 +38,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </Link>
             <ThemeToggle />
           </div>
+          <ToolNav />
         </header>
         <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-4 pb-16">{children}</main>
         <footer className="border-t border-line bg-surface">

@@ -75,3 +75,16 @@ export function isHeic(bytes: Uint8Array): boolean {
   const box = String.fromCharCode(...bytes.subarray(4, 12));
   return /^ftyp(heic|heix|hevc|hevx|heim|heis|mif1|msf1)$/.test(box);
 }
+
+/** Reads the DPI from the first bytes of a JPEG or PNG. Returns undefined when the file does not say. */
+export function readDpi(head: Uint8Array): number | undefined {
+  const view = new DataView(head.buffer, head.byteOffset, head.byteLength);
+  const text = (from: number) => String.fromCharCode(...head.subarray(from, from + 4));
+  if (head.length >= 18 && head[0] === 0xff && head[1] === 0xd8 && head[3] === 0xe0 && text(6) === "JFIF" && head[13] === 1) {
+    return view.getUint16(14) || undefined;
+  }
+  if (head.length >= 50 && head[0] === 0x89 && text(37) === "pHYs" && head[49] === 1) {
+    return Math.round(view.getUint32(41) * 0.0254) || undefined;
+  }
+  return undefined;
+}

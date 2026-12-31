@@ -2,15 +2,19 @@ import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from redis.asyncio import Redis
 
 from app.config import Settings, get_settings
+from app.controllers.agent import router as agent_router
 from app.controllers.health import router as health_router
+from app.models.errors import UserError
+from app.models.llm import LLMProvider, create_provider
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(settings: Settings | None = None, llm: LLMProvider | None = None) -> FastAPI:
     settings = settings or get_settings()
     logging.basicConfig(
         level=settings.log_level, format="%(asctime)s %(levelname)s %(name)s %(message)s"
@@ -31,6 +35,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         redoc_url=None,
         openapi_url="/api/openapi.json",
     )
+    app.state.settings = settings
+    app.state.llm = llm or create_provider(settings)
+
+    @app.exception_handler(UserError)
+    async def show_user_error(_: Request, error: UserError) -> JSONResponse:
+        return JSONResponse({"detail": error.message}, error.status_code)
+
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.allowed_origins,
@@ -38,4 +49,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_headers=["Content-Type"],
     )
     app.include_router(health_router, prefix="/api/v1")
+    app.include_router(agent_router, prefix="/api/v1")
     return app

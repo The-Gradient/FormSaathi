@@ -13,7 +13,7 @@ const spawn: Record<Kind, () => Worker> = {
 };
 
 const inline: Record<Kind, () => Promise<object>> = {
-  image: () => import("./imageOps"),
+  image: () => import("./workers/imageJobs"),
   pdf: () => import("./workers/pdfJobs"),
 };
 

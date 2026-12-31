@@ -2,19 +2,32 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { expect, makeImage, RED, test, upload } from "./helpers";
 
-const PAGES = ["/", "/compress-image", "/resize-image", "/images-to-pdf", "/pdf-to-images", "/compress-pdf"];
+const PAGES = ["/", "/form-agent", "/compress-image", "/resize-image", "/images-to-pdf", "/pdf-to-images", "/compress-pdf"];
 
 test("finds tools by search and opens one", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Search tools").fill("50kb photo");
-  await expect(page.getByRole("link", { name: /Compress image to KB/ })).toBeVisible();
-  await expect(page.getByRole("link", { name: /PDF to JPG/ })).toBeHidden();
+  await expect(page.getByRole("main").getByRole("link", { name: /Compress image to KB/ })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: /PDF to JPG/ })).toBeHidden();
   await page.getByLabel("Search tools").fill("zzz");
   await expect(page.getByText("No tool matches that search")).toBeVisible();
   await page.getByLabel("Search tools").fill("");
-  await page.getByRole("link", { name: /PDF to JPG/ }).click();
+  await page.getByRole("main").getByRole("link", { name: /PDF to JPG/ }).click();
   await expect(page).toHaveURL(/\/pdf-to-images$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("PDF to JPG or PNG");
+});
+
+test("opens every tool from the navigation bar and marks the current one", async ({ page }) => {
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Tools" });
+  await expect(nav.getByRole("link")).toHaveCount(PAGES.length - 1);
+  for (const path of PAGES.slice(1)) {
+    await nav.locator(`a[href="${path}"]`).click();
+    await expect(page).toHaveURL(new RegExp(`${path}$`));
+    await expect(nav.locator('[aria-current="page"]')).toHaveAttribute("href", path);
+  }
+  await page.reload();
+  await expect(nav.locator('[aria-current="page"]')).toBeInViewport({ ratio: 0.9 });
 });
 
 test("remembers the chosen theme", async ({ page }) => {
@@ -83,6 +96,6 @@ test("keeps a search typed before the page's scripts are ready", async ({ page }
   await page.goto("/", { waitUntil: "commit" });
   await page.getByLabel("Search tools").fill("signature");
   release();
-  await expect(page.getByRole("link", { name: /PDF to JPG/ })).toBeHidden();
+  await expect(page.getByRole("main").getByRole("link", { name: /PDF to JPG/ })).toBeHidden();
   await expect(page.getByLabel("Search tools")).toHaveValue("signature");
 });

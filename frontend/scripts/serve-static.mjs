@@ -8,6 +8,8 @@ const root = path.resolve(import.meta.dirname, "..", "out");
 const port = Number(process.env.PORT ?? 3000);
 const nginx = await readFile(path.resolve(import.meta.dirname, "..", "nginx.conf"), "utf8");
 const csp = nginx.match(/Content-Security-Policy "([^"]+)"/)?.[1];
+// Where to forward /api/ requests, as nginx does. Without it, only the browser tools work.
+const api = process.env.API_URL;
 if (!csp) throw new Error("Content-Security-Policy not found in nginx.conf");
 
 const types = {
@@ -25,8 +27,23 @@ async function resolveFile(urlPath) {
   return null;
 }
 
+function forward(req, res) {
+  const unavailable = () => {
+    if (!res.headersSent) res.writeHead(502, { "Content-Type": "application/json" });
+    res.end("{}");
+  };
+  if (!api) return unavailable();
+  const upstream = http.request(new URL(req.url, api), { method: req.method, headers: req.headers }, (answer) => {
+    res.writeHead(answer.statusCode, answer.headers);
+    answer.pipe(res);
+  });
+  upstream.on("error", unavailable);
+  req.pipe(upstream);
+}
+
 http
   .createServer(async (req, res) => {
+    if (req.url?.startsWith("/api/")) return forward(req, res);
     const file = await resolveFile(new URL(req.url ?? "/", "http://localhost").pathname).catch(() => null);
     const served = file ?? path.join(root, "404.html");
     res.writeHead(file ? 200 : 404, {

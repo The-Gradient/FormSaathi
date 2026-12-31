@@ -1,3 +1,27 @@
+x-backend: &backend
+  build: ./backend
+  environment:
+    REDIS_URL: redis://redis:6379/0
+    ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-}
+    LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    # Safe here because only nginx can reach the API, and it sets the visitor's address itself.
+    TRUST_PROXY: "true"
+    LLM_PROVIDER: ${LLM_PROVIDER:-gemini}
+    LLM_MODEL: ${LLM_MODEL:-gemini-helium}
+    LLM_API_KEY: ${LLM_API_KEY:-}
+    LLM_INPUT_PRICE: ${LLM_INPUT_PRICE:-1.5}
+    LLM_OUTPUT_PRICE: ${LLM_OUTPUT_PRICE:-7.5}
+    DAILY_SPEND_CAP_USD: ${DAILY_SPEND_CAP_USD:-5}
+    PDFS_PER_DAY: ${PDFS_PER_DAY:-5}
+    AGENT_RUNS_PER_DAY: ${AGENT_RUNS_PER_DAY:-20}
+    RETENTION_DAYS: ${RETENTION_DAYS:-7}
+    OCR_MAX_PAGES: ${OCR_MAX_PAGES:-60}
+    OCR_THREADS: ${OCR_THREADS:-2}
+  depends_on:
+    redis:
+      condition: service_healthy
+  restart: unless-stopped
+
 services:
   web:
     build: ./frontend
@@ -8,15 +32,14 @@ services:
     restart: unless-stopped
 
   api:
-    build: ./backend
-    environment:
-      REDIS_URL: redis://redis:6379/0
-      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-}
-      LOG_LEVEL: ${LOG_LEVEL:-INFO}
-    depends_on:
-      redis:
-        condition: service_healthy
-    restart: unless-stopped
+    <<: *backend
+
+  # Reads notifications in the background.
+  worker:
+    <<: *backend
+    command: ["python", "-m", "app.worker"]
+    healthcheck:
+      disable: true
 
   redis:
     image: redis:8-alpine
