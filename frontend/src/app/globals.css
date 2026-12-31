@@ -1,0 +1,68 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+:root {
+  color-scheme: light;
+  --page: #f5f8f8;
+  --surface: #ffffff;
+  --sunken: #e9f0ef;
+  --ink: #13211f;
+  --muted: #4c5f5b;
+  --line: #cbd8d5;
+  --control: #71857f;
+  --brand: #0b6156;
+  --brand-strong: #084a42;
+  --on-brand: #ffffff;
+  --notice: #fff4d6;
+  --notice-ink: #5c4100;
+  --danger: #fdeceb;
+  --danger-ink: #97201a;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0e1614;
+  --surface: #172320;
+  --sunken: #20302c;
+  --ink: #e8f0ee;
+  --muted: #a9bbb6;
+  --line: #30433e;
+  --control: #7f958f;
+  --brand: #5fd0ba;
+  --brand-strong: #86e0ce;
+  --on-brand: #06231e;
+  --notice: #382c0c;
+  --notice-ink: #ffdf94;
+  --danger: #3c1917;
+  --danger-ink: #ffb9b3;
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-control: var(--control);
+  --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --color-on-brand: var(--on-brand);
+  --color-notice: var(--notice);
+  --color-notice-ink: var(--notice-ink);
+  --color-danger: var(--danger);
+  --color-danger-ink: var(--danger-ink);
+  --font-sans: system-ui, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", sans-serif;
+}
+
+@layer base {
+  body { @apply bg-page text-ink font-sans; }
+  h1, h2, h3 { text-wrap: balance; }
+  :focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+  button:not(:disabled), summary { cursor: pointer; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}
